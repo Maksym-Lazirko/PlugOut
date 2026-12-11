@@ -1,0 +1,23 @@
+# Dependencies and packaged output
+node_modules/
+dist/
+
+# Local tool and attachment folders
+.cloud-attachments/
+.freebuff/
+
+# Generated test results
+test/conversion-matrix-report.json
+test/null-test-report.json
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local environment
+.env
+.env.*
+!.env.example

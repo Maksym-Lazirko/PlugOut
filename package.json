@@ -1,0 +1,21 @@
+{
+  "name": "plugout",
+  "version": "1.0.3",
+  "description": "PlugOut - plug-in format converter and source recovery desk",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Maksym-Lazirko/PlugOut.git"
+  },
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "package:win": "node desktop/package.js",
+    "test:matrix": "node test/conversion-matrix.js",
+    "test:null": "node test/null-test.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^19.0.0",
+    "electron": "^39.0.0"
+  }
+}

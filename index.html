@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlugOut 1.0.3</title>
+<link rel="stylesheet" href="css/platinum.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23dcdcdc'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%23000' stroke-width='2'/%3E%3Crect x='12' y='12' width='8' height='8' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M16 12v8M12 16h8' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-chip" viewBox="0 0 32 32">
+    <g fill="currentColor">
+      <rect x="9" y="2" width="2" height="4"/><rect x="15" y="2" width="2" height="4"/><rect x="21" y="2" width="2" height="4"/>
+      <rect x="9" y="26" width="2" height="4"/><rect x="15" y="26" width="2" height="4"/><rect x="21" y="26" width="2" height="4"/>
+      <rect x="2" y="9" width="4" height="2"/><rect x="2" y="15" width="4" height="2"/><rect x="2" y="21" width="4" height="2"/>
+      <rect x="26" y="9" width="4" height="2"/><rect x="26" y="15" width="4" height="2"/><rect x="26" y="21" width="4" height="2"/>
+    </g>
+    <rect x="7" y="7" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"/>
+    <rect x="12" y="12" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M16 12v8M12 16h8" stroke="currentColor" stroke-width="2"/>
+  </symbol>
+  <symbol id="i-disk" viewBox="0 0 32 32">
+    <path d="M3 3h21l5 5v21H3z" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M10 3h12v8H10z" fill="currentColor"/>
+    <path d="M7 17h18v12H7z" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M10 21h12M10 24h12" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="i-doc" viewBox="0 0 32 32">
+    <path d="M6 2h14l6 6v22H6z" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M20 2v6h6" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M10 14h12M10 18h12M10 22h8" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="i-folder" viewBox="0 0 32 32">
+    <path d="M2 7h11l3 4h14v18H2z" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M2 12h28" stroke="currentColor" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="i-warn" viewBox="0 0 32 32">
+    <path d="M16 3 30 29H2z" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M15 11h2v10h-2zM15 23h2v2h-2z" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-info" viewBox="0 0 32 32">
+    <path d="M6 2h14l6 6v22H6z" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M20 2v6h6" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M16 12v10M16 26v1" stroke="currentColor" stroke-width="2.5"/>
+  </symbol>
+  <symbol id="i-plug" viewBox="0 0 32 32">
+    <path d="M11 2v8M21 2v8" stroke="currentColor" stroke-width="3"/>
+    <path d="M7 10h18v7a9 9 0 0 1-9 9 9 9 0 0 1-9-9z" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M16 26v4" stroke="currentColor" stroke-width="2"/>
+  </symbol>
+  <symbol id="i-apple" viewBox="0 0 24 28">
+    <path fill="currentColor" d="M17.4 14.7c0-2.4 1.9-3.6 2-3.7-1.1-1.6-2.8-1.8-3.4-1.9-1.5-.2-2.9.9-3.6.9-.7 0-1.9-.9-3.1-.9-1.6 0-3 .9-3.9 2.4-1.7 2.9-.4 7.2 1.2 9.5.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.8 1.3-2.9-.1 0-2.8-1.1-2.8-3.4zM15.1 6.4c.7-.8 1.1-1.9 1-3-.9 0-2 .6-2.7 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/>
+  </symbol>
+</svg>
+
+<div class="menubar" id="menuBar" role="menubar" aria-label="Application menu">
+  <button type="button" class="mb-item mb-apple" data-menu="apple" aria-haspopup="menu" aria-expanded="false" aria-label="Apple menu">
+    <svg aria-hidden="true"><use href="#i-apple"/></svg>
+  </button>
+  <button type="button" class="mb-item" data-menu="file" aria-haspopup="menu" aria-expanded="false" role="menuitem">File</button>
+  <button type="button" class="mb-item" data-menu="edit" aria-haspopup="menu" aria-expanded="false" role="menuitem">Edit</button>
+  <button type="button" class="mb-item" data-menu="view" aria-haspopup="menu" aria-expanded="false" role="menuitem">View</button>
+  <button type="button" class="mb-item" data-menu="special" aria-haspopup="menu" aria-expanded="false" role="menuitem">Special</button>
+</div>
+
+<main class="window app-window" id="mainWindow" aria-label="PlugOut">
+  <header class="titlebar" id="mainTitlebar">
+    <button type="button" class="box close" id="closeBox" title="Close" aria-label="Close"></button>
+    <span class="title">PlugOut 1.0.3</span>
+    <button type="button" class="box zoom" id="zoomBox" title="Zoom" aria-label="Zoom"></button>
+  </header>
+
+  <div class="diskline" aria-live="polite">
+    <span id="diskSize">No file</span>
+    <span id="diskFree" title="Free space reported for this site's browser storage.">&mdash; available (browser storage)</span>
+  </div>
+
+  <div class="window-body">
+    <div class="banner">
+      <svg class="app-logo" aria-hidden="true"><use href="#i-chip"/></svg>
+      <div class="banner-copy">
+        <h1>PlugOut</h1>
+        <p>Plug-in format converter &amp; source recovery desk</p>
+      </div>
+      <div class="version-tag">v1.0.3</div>
+    </div>
+    <div class="etched" role="separator"></div>
+
+    <div class="workspace">
+      <section class="col col-source" aria-labelledby="step1">
+        <h2 class="step" id="step1"><span class="step-num">1</span>Add a plug-in</h2>
+
+        <div class="well" id="dropZone" tabindex="0" role="button" aria-describedby="dropHint">
+          <div class="well-empty" id="wellEmpty">
+            <svg class="well-icon" aria-hidden="true"><use href="#i-chip"/></svg>
+            <div>
+              <p class="well-title">Drop a plug-in here</p>
+              <p class="well-note" id="dropHint">or click to browse files and folders</p>
+            </div>
+          </div>
+          <div class="well-filled" id="wellFilled" hidden>
+            <svg class="well-icon" id="wellIconDefault" aria-hidden="true"><use href="#i-chip"/></svg>
+            <svg class="well-icon" id="wellIconFolder" aria-hidden="true" hidden><use href="#i-folder"/></svg>
+            <img class="well-icon well-icon-img" id="wellIconImg" alt="" hidden>
+            <div class="well-file">
+              <p class="well-title" id="wellName">&mdash;</p>
+              <p class="well-note" id="wellMeta">&mdash;</p>
+            </div>
+            <span class="well-swap">Replace&hellip;</span>
+          </div>
+        </div>
+
+        <div class="well-actions">
+          <button type="button" class="btn" id="chooseFile">Choose File&hellip;</button>
+          <button type="button" class="btn" id="chooseFolder">Choose Folder&hellip;</button>
+          <button type="button" class="btn" id="testSource">Test in DAW&hellip;</button>
+        </div>
+        <p class="fineprint">.dll &middot; .so &middot; .dylib &middot; .vst3 &middot; .component &middot; .clap &middot; .lv2 &middot; .ttl &middot; .aaxplugin &middot; .dpm &middot; .u64 &middot; .zip</p>
+
+        <div class="field">
+          <label class="field-label" for="sourceBtn">Source format</label>
+          <button type="button" class="popup" id="sourceBtn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="popup-label" id="sourceLabel">Auto-detect</span>
+            <span class="arrowbox" aria-hidden="true">
+              <svg viewBox="0 0 7 11"><path d="M3.5 0 7 4.5H0z"/><path d="M3.5 6.5 7 11H0z"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="specs-wrap">
+          <div class="specs-head">Detected</div>
+          <dl class="specs" id="specs">
+            <div class="spec-row"><dt>Status</dt><dd class="muted">No plug-in loaded.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="col col-target" aria-labelledby="step2">
+        <h2 class="step" id="step2"><span class="step-num">2</span>Choose the output</h2>
+
+        <div class="field">
+          <label class="field-label" for="targetBtn">Convert to</label>
+          <button type="button" class="popup" id="targetBtn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="popup-label" id="targetLabel">CLAP 1.2</span>
+            <span class="arrowbox" aria-hidden="true">
+              <svg viewBox="0 0 7 11"><path d="M3.5 0 7 4.5H0z"/><path d="M3.5 6.5 7 11H0z"/></svg>
+            </span>
+          </button>
+        </div>
+        <p class="target-note" id="targetNote">&mdash;</p>
+
+        <fieldset class="options">
+          <legend>Kit options</legend>
+          <label class="check"><input type="checkbox" id="optAnalysis" checked><span>Analysis report</span></label>
+          <label class="check"><input type="checkbox" id="optBuild" checked><span>CMake build files</span></label>
+          <label class="check"><input type="checkbox" id="optParams" checked><span>Parameter map</span></label>
+        </fieldset>
+
+        <div class="actions">
+          <button type="button" class="btn default" id="convertBtn">Convert</button>
+          <button type="button" class="btn" id="resetBtn">Reset</button>
+        </div>
+        <p class="disclosure">Convert writes a source kit with a placeholder DSP core; it does not copy the original sound. Save Plug-in compiles a buildable target with the local helper.</p>
+
+        <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="bar" id="progressBar"></div>
+        </div>
+        <p class="progress-caption" id="progressCaption">Ready.</p>
+
+        <div class="log" id="log" role="log" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="kit-strip" id="kitStrip" hidden>
+      <svg class="kit-icon" aria-hidden="true"><use href="#i-disk"/></svg>
+      <div class="kit-info">
+        <p class="kit-name" id="kitName">&mdash;</p>
+        <p class="kit-meta" id="kitMeta">&mdash;</p>
+      </div>
+      <div class="kit-actions">
+        <button type="button" class="btn default" id="savePlugin">Save Plug-in&hellip;</button>
+        <button type="button" class="btn" id="saveKit">Save Kit&hellip;</button>
+        <button type="button" class="btn" id="analysisBtn">Analysis&hellip;</button>
+      </div>
+      <ul class="kit-files" id="kitFiles"></ul>
+    </div>
+  </div>
+
+  <footer class="statusline">
+    <span id="statusText">Ready.</span>
+    <div class="status-actions">
+      <button type="button" class="mini-btn" id="actionsBtn">Actions&hellip;</button>
+      <button type="button" class="mini-btn" id="docsBtn">Documentation&hellip;</button>
+      <button type="button" class="mini-btn" id="shortcutBtn" title="Put a PlugOut shortcut on your Desktop">Desktop Shortcut&hellip;</button>
+      <button type="button" class="mini-btn" id="closeWindowBtn">Close Window</button>
+    </div>
+    <span id="statusRight">PlugOut 1.0.3</span>
+  </footer>
+  <div class="growbox" id="growBox" title="Resize window" aria-hidden="true"></div>
+</main>
+
+<div class="desktop-icons" id="desktopIcons"></div>
+<div class="windows" id="windowLayer"></div>
+<div class="shade" id="shade" hidden></div>
+
+<input id="fileInput" type="file" hidden>
+<input id="folderInput" type="file" webkitdirectory directory hidden>
+
+<noscript><p class="noscript">PlugOut needs JavaScript.</p></noscript>
+
+<script src="js/formats.js"></script>
+<script src="js/inspect.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/adapters-open.js"></script>
+<script src="js/adapters-native.js"></script>
+<script src="js/generate.js"></script>
+<script src="js/host.js"></script>
+<script src="js/testdaw.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
