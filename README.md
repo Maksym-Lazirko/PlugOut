@@ -3,9 +3,10 @@
 A portable desktop app for reading plug-in containers, recovering their format
 and entry points, and generating a port kit for another plug-in format.
 
-The interface follows Classic Mac OS / System 7.5 conventions: a screen-level
-menu bar, Platinum window chrome, a centered title tab, close and zoom boxes, a
-grow box, barber-pole progress, and a desktop icon when the window is closed.
+The interface follows Classic Mac OS / System 7.5 conventions: a frameless
+desktop window with a screen-level menu bar, Platinum window chrome, a centered
+title tab, close and zoom boxes, a grow box, barber-pole progress, and a desktop
+icon when the document window is closed.
 
 ## What it does
 

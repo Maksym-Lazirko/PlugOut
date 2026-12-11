@@ -51,20 +51,30 @@ inspector path. It also does not build targets that need a vendor SDK.
 
 ## Interface pass
 
+- Removed the native Windows frame. The Electron shell is now a frameless
+  desktop, so the System 7 menu bar is the topmost chrome and there is no second
+  set of minimize/maximize/close buttons.
 - Added a System 7 menu bar: Apple, File, Edit, View and Special. File menus
   open files and folders, save the kit, save the plug-in, inspect the analysis,
   close the window and quit.
 - Centered the window title tab, added the grow box and the screen desktop icon.
-  The close box and **Close Window** now close the window to the desktop;
-  **File > Quit** (⌘Q) closes the desktop app. The Help window documents this.
+  The close box and **Close Window** now close the document window to the
+  desktop; **File > Quit** (⌘Q) closes the desktop app. The Help window documents
+  this.
+- ⌘W closes the frontmost dialog. It does not reach the main window while a
+  modal alert is open.
 - Added stepped menu, window close/open, zoom, desktop-icon, barber-pole
   progress and Test DAW meter animations. Reduced-motion turns them off.
-- Automated window checks passed 26/26: all five menus, Escape close, About and
+- Automated window checks passed: all five menus, Escape close, About and
   Documentation, Format Reference, zoom, Clear Log, Test DAW, Actions, Quit/Stay,
-  close-to-desktop and restore, grow box and title-bar drag.
+  close-to-desktop and restore, grow box, title-bar drag, ⌘W frontmost close,
+  modal-alert blocking and the grow-box viewport clamp.
 - With a loaded test file, conversion, analysis, File > Save Kit, source and
-  target popups, Reset and the Test DAW kit switch also passed. Build & Test on
+  target popups, Reset, Save Plug-in, Copy Summary, Save Analysis, Test DAW
+  rate picker/Recheck and the Test DAW kit switch also passed. Build & Test on
   the generated CLAP kit was **STABLE**: 468 blocks, -6.3 dBFS, no NaN/Inf.
+- Desktop Shortcut created `PlugOut.lnk` in a temporary Desktop folder. The
+  shortcut points at the packaged app; no file was written to the real Desktop.
 
 ## Audio null test
 

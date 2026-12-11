@@ -289,6 +289,7 @@
       ];
     }
     if (name === 'file') {
+      const dialogOpen = !!layer.querySelector('.dialog-window');
       return [
         { label: 'Open File…', hint: '⌘O', run: function () { openFilePicker('file'); } },
         { label: 'Open Folder…', run: function () { openFilePicker('folder'); } },
@@ -297,7 +298,7 @@
         { label: 'Save Plug-in…', disabled: !canCompile, run: savePlugin },
         { label: 'Analysis…', hint: '⌘I', disabled: !hasAnalysis, run: showAnalysis },
         'sep',
-        { label: 'Close Window', hint: '⌘W', disabled: minimized, run: closeMain },
+        { label: 'Close Window', hint: '⌘W', disabled: minimized && !dialogOpen, run: closeFrontWindow },
         { label: 'Quit PlugOut', hint: '⌘Q', run: quitApp }
       ];
     }
@@ -1460,6 +1461,19 @@
     setStatus('Ready.');
   }
 
+  function closeFrontWindow() {
+    const dialogs = Array.from(layer.querySelectorAll('.dialog-window')).filter(function (win) { return win.isConnected; });
+    if (dialogs.length) {
+      dialogs.sort(function (a, b) { return Number(b.style.zIndex) - Number(a.style.zIndex); });
+      const top = dialogs[0];
+      const close = top.querySelector('.titlebar .box.close');
+      if (!close || close.disabled || close.style.visibility === 'hidden') return;
+      close.click();
+      return;
+    }
+    closeMain();
+  }
+
   function closeMain() {
     const win = $('mainWindow');
     if (win.classList.contains('minimized') || win.classList.contains('closing')) return;
@@ -1525,7 +1539,7 @@
       grow.addEventListener('pointerdown', function (event) {
         if (win.classList.contains('zoomed') || win.classList.contains('minimized')) return;
         const rect = win.getBoundingClientRect();
-        resizing = { x: event.clientX, y: event.clientY, width: rect.width, height: rect.height };
+        resizing = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height };
         win.style.transform = 'none';
         win.style.left = rect.left + 'px';
         win.style.top = rect.top + 'px';
@@ -1537,10 +1551,12 @@
       });
       grow.addEventListener('pointermove', function (event) {
         if (!resizing) return;
-        const minWidth = Math.min(880, Math.max(320, window.innerWidth - 16));
-        const minHeight = Math.min(600, Math.max(400, window.innerHeight - 34));
-        const width = Math.max(minWidth, Math.min(window.innerWidth - 8, resizing.width + event.clientX - resizing.x));
-        const height = Math.max(minHeight, Math.min(window.innerHeight - 28, resizing.height + event.clientY - resizing.y));
+        const maxWidth = Math.max(1, window.innerWidth - 8 - resizing.left);
+        const maxHeight = Math.max(1, window.innerHeight - 28 - resizing.top);
+        const minWidth = Math.min(880, maxWidth);
+        const minHeight = Math.min(600, maxHeight);
+        const width = Math.max(minWidth, Math.min(maxWidth, resizing.width + event.clientX - resizing.x));
+        const height = Math.max(minHeight, Math.min(maxHeight, resizing.height + event.clientY - resizing.y));
         win.style.width = width + 'px';
         win.style.height = height + 'px';
       });
@@ -1668,7 +1684,7 @@
       else if (key === 'd') { event.preventDefault(); decompile(); }
       else if (key === 'i') { event.preventDefault(); showAnalysis(); }
       else if (key === 't') { event.preventDefault(); openTestDaw(); }
-      else if (key === 'w') { event.preventDefault(); closeMain(); }
+      else if (key === 'w') { event.preventDefault(); closeFrontWindow(); }
       else if (key === 'q') { event.preventDefault(); quitApp(); }
     });
 

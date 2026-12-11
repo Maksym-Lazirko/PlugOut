@@ -94,6 +94,8 @@ function createWindow() {
     height: 860,
     minWidth: 920,
     minHeight: 620,
+    frame: false,
+    hasShadow: false,
     backgroundColor: '#dcdcdc',
     title: 'PlugOut',
     icon: icon,
