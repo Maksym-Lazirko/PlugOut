@@ -5,7 +5,7 @@
 <h1 align="center">PlugOut</h1>
 
 <p align="center">
-  <b>Plug-in format converter &amp; source recovery desk</b><br>
+  Audio plugin format inspector and port-kit scaffolder.
   Version 1.0.3 &middot; Classic Mac OS / System 7.5 interface
 </p>
 
