@@ -3,11 +3,6 @@
 A portable desktop app for reading plug-in containers, recovering their format
 and entry points, and generating a port kit for another plug-in format.
 
-The interface follows Classic Mac OS / System 7.5 conventions: a frameless
-desktop window with a screen-level menu bar, Platinum window chrome, a centered
-title tab, close and zoom boxes, a grow box, barber-pole progress, and a desktop
-icon when the document window is closed.
-
 ## What it does
 
 - Detects 16 source formats from real container evidence: PE, Mach-O, ELF, LV2
@@ -18,14 +13,6 @@ icon when the document window is closed.
 - Runs uploaded plug-ins and built kits in a native Test DAW session host.
 - Saves source kits and compiled plug-ins. The compiled name comes from the
   uploaded file: `readelay.dll` becomes `readelay.clap` or `readelay.lv2`.
-
-## Important limitation
-
-**Audio is not preserved.** Generated
-`Processor::process()` is a fixed Gain/Tone/Mix placeholder, not a copy of the
-original DSP. The conversion is structurally valid and stable in the host, but
-an audio null test against the source fails. The UI, Help, generated
-`PORTING.md` and the test record say this plainly.
 
 ## Run from source
 
@@ -55,7 +42,7 @@ Browser-only mode is also available: run `node host/server.js`, then open
 
 ## Controls
 
-- **Apple menu**: About, Documentation, Format Reference, Desktop Shortcut.
+- **menu**: About, Documentation, Format Reference, Desktop Shortcut.
 - **File**: open a file or folder, save the kit or compiled plug-in, open the
   analysis, close the window (⌘W), quit (⌘Q).
 - **Edit**: copy the static summary, clear the log.
@@ -67,8 +54,7 @@ Browser-only mode is also available: run `node host/server.js`, then open
 
 ## Test DAW
 
-The native session host loads CLAP, LV2 and LADSPA binaries and builds CLAP,
-LV2, LADSPA and Open Source kits. It reports stable output, silence, bad
+The native session host loads binaries and builds kits. It reports stable output, silence, bad
 samples or a crash. Each test runs in a separate process. It is not a full DAW:
 it has no plug-in editor, session file or multi-track routing.
 
