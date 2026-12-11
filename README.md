@@ -42,7 +42,7 @@ Browser-only mode is also available: run `node host/server.js`, then open
 
 ## Controls
 
-- **menu**: About, Documentation, Format Reference, Desktop Shortcut.
+- **Menu**: About, Documentation, Format Reference, Desktop Shortcut.
 - **File**: open a file or folder, save the kit or compiled plug-in, open the
   analysis, close the window (⌘W), quit (⌘Q).
 - **Edit**: copy the static summary, clear the log.
