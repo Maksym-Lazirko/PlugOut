@@ -16,14 +16,15 @@
 PlugOut reads a plug-in container, recovers its format and entry points, and
 generates a port kit for another plug-in format. It runs as a frameless System
 7.5 application: a Platinum window on a patterned desktop, a screen-level
-menu bar with an Apple menu, a centered title tab, close and zoom boxes, a grow
+menu bar with a menu, a centered title tab, close and zoom boxes, a grow
 box and a barber-pole progress bar.
 
 Close the window and PlugOut goes back to the desktop. Double-click its icon to
 open the window again. **File ▸ Quit** is the command that leaves the app.
 
-> **Important:** the generated audio is not the original audio. Read
-> [Audio is not preserved](#audio-is-not-preserved) before you convert.
+
+<img width="961" height="646" alt="image" src="https://github.com/user-attachments/assets/8d226e03-5082-4ba7-bba6-2b621c187012" />
+
 
 ## What PlugOut does
 
@@ -35,20 +36,6 @@ open the window again. **File ▸ Quit** is the command that leaves the app.
 - Runs uploaded plug-ins and built kits in a native Test DAW session host.
 - Saves source kits and compiled plug-ins. The compiled name comes from the
   uploaded file: `readelay.dll` becomes `readelay.clap` or `readelay.lv2`.
-
-## Audio is not preserved
-
-**PlugOut makes a valid port kit, but it does not copy the original sound.**
-
-Generated `Processor::process()` is a fixed Gain/Tone/Mix placeholder, not a
-copy of the original DSP. The conversion is structurally valid and stable in
-the host, but an audio null test against the source fails in all 12 cases
-(null depth −26.13 dB, correlation 0.9988). The window states this in the
-conversion disclosure and the log. The generated `PORTING.md` says it too, and
-[TESTING.md](TESTING.md) records the measurements.
-
-Do not treat a generated kit as a finished port. Use it as a correct shell,
-then put the original DSP into `Processor::process()`.
 
 ## System requirements
 
@@ -194,3 +181,6 @@ test/          conversion-matrix and audio-null harnesses
 index.html     app window and menu bar
 PlugOut.ico    app and shortcut icon
 ```
+## License
+
+Released under the [MIT License](LICENSE).
