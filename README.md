@@ -194,13 +194,3 @@ test/          conversion-matrix and audio-null harnesses
 index.html     app window and menu bar
 PlugOut.ico    app and shortcut icon
 ```
-
-## Repository notes
-
-`node_modules/`, `dist/`, `.cloud-attachments/`, `.freebuff/` and generated test
-reports are local build or tool files and are ignored. The repository holds the
-source, tests, documentation, the prebuilt native host and the small assets
-needed to build the app.
-
-The Platinum window chrome is rebuilt in HTML and CSS. The logo is an original
-SVG.
