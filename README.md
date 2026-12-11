@@ -54,9 +54,9 @@ Browser-only mode is also available: run `node host/server.js`, then open
 
 ## Test DAW
 
-The native session host loads binaries and builds kits. It reports stable output, silence, bad
+The native session host loads binaries and VST,CLAP,LV2, LADSPA and Open Source kits builds kits. It reports stable output, silence, bad
 samples or a crash. Each test runs in a separate process. It is not a full DAW:
-it has no plug-in editor, session file or multi-track routing.
+it has no plug-in editor, session file or multi-track routing. The buildable targets are formats with public headers, a plain C entry point and no signing. That is the only set this helper can satisfy on a Windows machine. The rest need a vendor agreement or a different operating system.
 
 ## Tests
 
