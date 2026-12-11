@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="144" height="144" role="img" aria-label="PlugOut logo: a platinum app icon with a black microchip">
+  <rect width="48" height="48" fill="#000"/>
+  <rect x="1" y="1" width="46" height="46" fill="#dcdcdc"/>
+  <rect x="9" y="9" width="30" height="30" fill="#000"/>
+  <rect x="11" y="11" width="26" height="26" fill="#dcdcdc"/>
+  <rect x="19" y="19" width="10" height="10" fill="#000"/>
+  <g fill="#dcdcdc">
+    <rect x="21" y="21" width="2" height="2"/>
+    <rect x="25" y="21" width="2" height="2"/>
+    <rect x="21" y="25" width="2" height="2"/>
+    <rect x="25" y="25" width="2" height="2"/>
+  </g>
+</svg>
