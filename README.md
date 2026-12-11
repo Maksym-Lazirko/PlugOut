@@ -3,6 +3,9 @@
 A portable desktop app for reading plug-in containers, recovering their format
 and entry points, and generating a port kit for another plug-in format.
 
+<img width="961" height="646" alt="image" src="https://github.com/user-attachments/assets/56f3f741-ede0-4282-ad31-b68ef26c91d8" />
+
+
 ## What it does
 
 - Detects 16 source formats from real container evidence: PE, Mach-O, ELF, LV2
