@@ -89,3 +89,7 @@ PlugOut.ico    app and shortcut icon
 test reports are local build or tool files and are ignored. The repository
 contains the source, tests, documentation, prebuilt native host and small
 assets needed to build the app.
+
+## License
+
+Released under the [MIT License](LICENSE).
