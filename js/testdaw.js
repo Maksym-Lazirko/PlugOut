@@ -4,8 +4,10 @@
   'use strict';
 
   const H = window.PlugOutHost;
-  const LOADABLE = ['clap', 'lv2', 'ladspa'];
-  const BUILDABLE = ['clap', 'lv2', 'ladspa', 'source'];
+  const LOADABLE = ['clap', 'lv2', 'ladspa', 'vst3'];
+  const BUILDABLE = ['clap', 'lv2', 'ladspa', 'source', 'vst3'];
+  let hostFormats = LOADABLE;
+  let hostBuild = BUILDABLE;
 
   let current = null;
   let busy = false;
@@ -39,8 +41,8 @@
     const snap = shell.snapshot();
     function availability(state) {
       return {
-        source: !!(state.report && state.entries && state.entries.length && LOADABLE.includes(state.format)),
-        kit: !!(state.kit && BUILDABLE.includes(state.kit.target.id))
+        source: !!(state.report && state.entries && state.entries.length && hostFormats.includes(state.format)),
+        kit: !!(state.kit && hostBuild.includes(state.kit.target.id))
       };
     }
     const startAvailable = availability(snap);
@@ -192,14 +194,14 @@
         if (!state.report) return 'Load a plug-in first.';
         if (!state.entries || !state.entries.length) return 'The loaded item has no files the host can read.';
         if (!state.format) return 'The format of this file is unknown. Set the source format by hand, or convert it.';
-        if (!LOADABLE.includes(state.format)) {
-          return 'The source format is ' + String(state.format).toUpperCase() + '. The host loads CLAP, LV2 and LADSPA. Convert it, then test the kit.';
+        if (!hostFormats.includes(state.format)) {
+          return 'The source format is ' + String(state.format).toUpperCase() + '. The host loads CLAP, LV2, LADSPA and VST 3. Convert it, then test the kit.';
         }
         return 'The host loads the uploaded binary from this machine.';
       }
       if (!state.kit) return 'Convert the plug-in first.';
-      if (!BUILDABLE.includes(state.kit.target.id)) {
-        return 'This kit targets ' + state.kit.target.name + '. The host builds CLAP, LV2, LADSPA and Open Source kits only.';
+      if (!hostBuild.includes(state.kit.target.id)) {
+        return 'This kit targets ' + state.kit.target.name + '. The host builds CLAP, LV2, LADSPA, VST 3 and Open Source kits only.';
       }
       return 'The host compiles this kit with the local compiler, then loads the result.';
     }
@@ -230,6 +232,8 @@
         healthOk = !!data.ok;
         offline.hidden = healthOk;
         if (healthOk) {
+          if (Array.isArray(data.formats)) hostFormats = data.formats;
+          if (Array.isArray(data.buildTargets)) hostBuild = data.buildTargets;
           setStatus('Host online · ' + data.platform + ' · compiler ' + (data.compiler || 'none'), 'on');
           logLine('Host ready on ' + H.base + ' (' + data.platform + ', ' + (data.compiler || 'no compiler') + ').');
         } else {

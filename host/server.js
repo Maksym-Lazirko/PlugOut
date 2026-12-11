@@ -19,8 +19,45 @@ const HOST_SRC = path.join(ROOT, 'plugout_host.cpp');
 const HOST_EXE = path.join(ROOT, process.platform === 'win32' ? 'plugout_host.exe' : 'plugout_host');
 const PLATFORM = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'macos' : 'linux';
 const LIB_EXT = process.platform === 'win32' ? '.dll' : process.platform === 'darwin' ? '.dylib' : '.so';
-const SUPPORTED_LOAD = ['clap', 'lv2', 'ladspa'];
-const SUPPORTED_BUILD = ['clap', 'lv2', 'ladspa', 'source'];
+const VST3_ROOT = path.join(VENDOR, 'vst3');
+const VST3_ENABLED = process.platform === 'win32' && fs.existsSync(path.join(VST3_ROOT, 'pluginterfaces', 'vst', 'ivstcomponent.h'));
+const VST3_SOURCES = [
+  'base/source/baseiids.cpp',
+  'base/source/fbuffer.cpp',
+  'base/source/fdebug.cpp',
+  'base/source/fdynlib.cpp',
+  'base/source/fobject.cpp',
+  'base/source/fstreamer.cpp',
+  'base/source/fstring.cpp',
+  'base/source/timer.cpp',
+  'base/source/updatehandler.cpp',
+  'base/thread/source/fcondition.cpp',
+  'base/thread/source/flock.cpp',
+  'pluginterfaces/base/conststringtable.cpp',
+  'pluginterfaces/base/coreiids.cpp',
+  'pluginterfaces/base/funknown.cpp',
+  'pluginterfaces/base/ustring.cpp',
+  'public.sdk/source/common/commoniids.cpp',
+  'public.sdk/source/common/commonstringconvert.cpp',
+  'public.sdk/source/common/pluginview.cpp',
+  'public.sdk/source/common/systemclipboard_win32.cpp',
+  'public.sdk/source/common/threadchecker_win32.cpp',
+  'public.sdk/source/common/memorystream.cpp',
+  'public.sdk/source/main/pluginfactory.cpp',
+  'public.sdk/source/main/moduleinit.cpp',
+  'public.sdk/source/main/dllmain.cpp',
+  'public.sdk/source/vst/vstaudioeffect.cpp',
+  'public.sdk/source/vst/vstbus.cpp',
+  'public.sdk/source/vst/vstcomponent.cpp',
+  'public.sdk/source/vst/vstcomponentbase.cpp',
+  'public.sdk/source/vst/vstinitiids.cpp',
+  'public.sdk/source/vst/vstparameters.cpp',
+  'public.sdk/source/vst/vstsinglecomponenteffect.cpp',
+  'public.sdk/source/vst/utility/stringconvert.cpp'
+].map((file) => path.join(VST3_ROOT, file)).filter((file) => fs.existsSync(file));
+const SUPPORTED_LOAD = VST3_ENABLED ? ['clap', 'lv2', 'ladspa', 'vst3'] : ['clap', 'lv2', 'ladspa'];
+const SUPPORTED_BUILD = VST3_ENABLED ? ['clap', 'lv2', 'ladspa', 'source', 'vst3'] : ['clap', 'lv2', 'ladspa', 'source'];
+const FORMAT_LIST = 'CLAP, LV2, LADSPA, VST 3 and Open Source';
 const MAX_BODY = 96 * 1024 * 1024;
 const MAX_FILES = 600;
 const VERSION = '1.0.3';
@@ -73,7 +110,7 @@ function buildHost() {
       resolve({ ok: false, error: 'No C++ compiler found. Install g++ or clang++ to use the test DAW.' });
       return;
     }
-    const args = ['-std=c++17', '-O2', '-I', VENDOR, '-o', HOST_EXE, HOST_SRC];
+    const args = ['-std=c++17', '-O2', '-I', VENDOR, '-I', VST3_ROOT, '-o', HOST_EXE, HOST_SRC];
     if (process.platform === 'linux') args.push('-ldl');
     execFile(cc, args, { timeout: 180000, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) {
@@ -310,10 +347,11 @@ function platformOfBinary(file) {
 function findBinary(dir, format) {
   const files = walk(dir);
   const relative = (file) => path.relative(dir, file).split(path.sep).join('/');
-  const extensions = format === 'clap' ? ['.clap', '.dll', '.so', '.dylib'] : ['.so', '.dll', '.dylib'];
+  const extensions = format === 'clap' ? ['.clap', '.dll', '.so', '.dylib'] : format === 'vst3' ? ['.vst3', '.dll'] : ['.so', '.dll', '.dylib'];
   const macMain = files.filter((file) => /\/Contents\/MacOS\/[^/]+$/.test('/' + relative(file)));
+  const winMain = files.filter((file) => /\/Contents\/x86_64-win\/[^/]+\.vst3$/i.test('/' + relative(file)));
   const byExtension = files.filter((file) => extensions.includes(path.extname(file).toLowerCase()));
-  const pool = macMain.length ? macMain : byExtension.length ? byExtension : files;
+  const pool = winMain.length ? winMain : macMain.length ? macMain : byExtension.length ? byExtension : files;
   if (!pool.length) return null;
   return pool.reduce((a, b) => (fs.statSync(b).size > fs.statSync(a).size ? b : a), pool[0]);
 }
@@ -411,7 +449,10 @@ function compileKit(dir, target) {
   let format = target;
   let adapter = 'clap_adapter.cpp';
   let binaryName = 'plugin.clap';
-  if (target === 'source') {
+  if (target === 'vst3') {
+    adapter = 'vst3_adapter.cpp';
+    binaryName = 'plugin.vst3';
+  } else if (target === 'source') {
     format = 'clap';
     adapter = 'clap_adapter.cpp';
     binaryName = 'plugin.clap';
@@ -446,11 +487,18 @@ function compileKit(dir, target) {
   } else {
     args.push('-shared', '-fPIC');
   }
+  if (target === 'vst3') {
+    args.push('-DRELEASE=1', '-I', VST3_ROOT);
+  }
   args.push('-o', output, core, adapterPath);
+  if (target === 'vst3') {
+    args.push(...VST3_SOURCES);
+    if (process.platform === 'win32') args.push('-lole32');
+  }
 
   const started = Date.now();
   try {
-    execFileSync(cc, args, { timeout: 180000, maxBuffer: 16 * 1024 * 1024 });
+    execFileSync(cc, args, { timeout: target === 'vst3' ? 240000 : 180000, maxBuffer: 24 * 1024 * 1024 });
   } catch (err) {
     const details = String((err && (err.stderr || err.stdout)) || (err && err.message) || '').slice(-6000);
     return { ok: false, error: 'The kit did not build. ' + details };
@@ -651,7 +699,7 @@ async function handle(req, res) {
           format,
           unsupported: true,
           error: 'This is a ' + platform + ' binary. The test host runs on ' + PLATFORM +
-            ' and cannot load it. Convert it to CLAP, LV2 or LADSPA, build that kit, and test the build.'
+            ' and cannot load it. Convert it to CLAP, LV2, LADSPA or VST 3, build that kit, and test the build.'
         });
         return;
       }
@@ -700,7 +748,7 @@ async function handle(req, res) {
           ok: false,
           unsupported: true,
           kitTarget: target,
-          error: 'The local compiler builds CLAP, LV2, LADSPA and Open Source kits. ' + (target || 'This target') +
+          error: 'The local compiler builds ' + FORMAT_LIST + ' kits. ' + (target || 'This target') +
             ' needs its vendor SDK, so it cannot be saved as a compiled plug-in.'
         });
         return;
@@ -752,7 +800,7 @@ async function handle(req, res) {
           ok: false,
           unsupported: true,
           kitTarget: target,
-          error: 'The test host builds CLAP, LV2, LADSPA and Open Source kits. ' + (target || 'This target') +
+          error: 'The test host builds ' + FORMAT_LIST + ' kits. ' + (target || 'This target') +
             ' needs its vendor SDK, so it cannot be built here. Use a DAW that supports it.'
         });
         return;

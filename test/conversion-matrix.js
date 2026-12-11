@@ -18,7 +18,7 @@ const { spawn, execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const HOST = 'http://127.0.0.1:' + (process.env.PLUGOUT_HOST_PORT || '8124');
 const REPORT = path.join(__dirname, 'conversion-matrix-report.json');
-const BUILDABLE = new Set(['clap', 'lv2', 'ladspa', 'source']);
+const BUILDABLE = new Set(['clap', 'lv2', 'ladspa', 'source', 'vst3']);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function loadGenerator() {
@@ -193,7 +193,7 @@ function compileSourceAdapters(kit, dir) {
           throw new Error('core files are missing');
         }
         if (target.id === 'source') {
-          for (const adapter of ['src/clap_adapter.cpp', 'src/lv2_adapter.cpp', 'src/ladspa_adapter.cpp', 'src/vst3_factory.cpp']) {
+          for (const adapter of ['src/clap_adapter.cpp', 'src/lv2_adapter.cpp', 'src/ladspa_adapter.cpp', 'src/vst3_adapter.cpp']) {
             if (!paths.has(adapter)) throw new Error('missing ' + adapter);
           }
         } else if (target.buildMode === 'open' && target.id !== 'au' && target.id !== 'source') {

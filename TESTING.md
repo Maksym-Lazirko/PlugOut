@@ -34,10 +34,11 @@ Result: **272/272 generation pairs passed**. This is 16 source formats times 17
 target formats. Every kit contained the core files, manifest and the target
 adapter where one exists.
 
-**64/64 local build pairs passed**: 16 source formats times the four targets that
-the local compiler can build: CLAP, LV2, LADSPA and Open Source. Each kit was
-compiled by the helper and run in the native Test DAW host. Every run was
-stable, with audio output.
+**80/80 local build pairs passed**: 16 source formats times the five targets that
+the local compiler can build: CLAP, LV2, LADSPA, VST 3 and Open Source. Each kit
+was compiled by the helper and run in the native Test DAW host. Every run was
+stable, with audio output. The VST 3 builds use the MIT-licensed VST 3 SDK that
+is bundled in `host/vendor/vst3`.
 
 The one Open Source kit also compiled all three open adapters:
 
@@ -84,7 +85,7 @@ Command:
 npm run test:null
 ```
 
-Result: **0 passed, 12 failed**.
+Result: **0 passed, 15 failed**.
 
 The test used a pass-through CLAP/LV2/LADSPA reference, converted it to every
 locally buildable target, rendered both with the same input and static controls,
@@ -112,12 +113,12 @@ audio-preserving. A null test against a real plug-in will also fail.
 
 ## Not covered
 
-- The 13 target formats that need a vendor SDK or another operating system:
-  VST 2.4, VST 3, AU (macOS), AUv3, AAX, DX, DXi, MAS, RTAS, ReWire, DSSI, ARA
-  and Rack Extension. Generation for all of them passed; compilation was not
-  possible here.
-- The 13 non-loadable source formats. The Test DAW loads CLAP, LV2 and LADSPA
-  only.
+- The 12 target formats that need a vendor SDK or another operating system:
+  VST 2.4, AU (macOS), AUv3, AAX, DX, DXi, MAS, RTAS, ReWire, DSSI, ARA and Rack
+  Extension. Generation for all of them passed; compilation was not possible
+  here.
+- The 12 non-loadable source formats. The Test DAW loads CLAP, LV2, LADSPA and
+  VST 3 only.
 - The real OS file/folder picker dialogs. The save path was exercised with test
   handles.
 - A real external DAW. The local Test DAW is the native session host in

@@ -27,14 +27,14 @@
       kind: 'bundle',
       ext: ['.vst3'],
       os: 'Windows · macOS · Linux',
-      licence: 'GPLv3 or Steinberg licence',
+      licence: 'MIT (VST 3 SDK)',
       sdk: 'VST 3 SDK',
       entry: 'GetPluginFactory',
       altEntry: 'InitDll',
-      buildMode: 'sdk',
-      status: 'Vendor SDK',
+      buildMode: 'open',
+      status: 'Open',
       blurb: 'Component model with a factory export. The bundle is a folder that holds one binary per architecture.',
-      outputNote: 'Generates a factory and an AudioEffect processor against <b>GetPluginFactory</b>. Add the VST 3 SDK (git submodule) and set VST3_SDK_DIR in the CMake file.'
+      outputNote: 'Generates a factory and an AudioEffect processor against <b>GetPluginFactory</b>. The local helper builds it with the bundled MIT-licensed VST 3 SDK. Outside the app, clone the SDK to third_party/vst3sdk or set VST3_SDK_DIR.'
     },
     {
       id: 'au',

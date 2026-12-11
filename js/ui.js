@@ -32,7 +32,7 @@
   let diskSeq = 0;
   let iconSeq = 0;
   let savePluginBusy = false;
-  const COMPILED_TARGETS = ['clap', 'lv2', 'ladspa', 'source'];
+  const COMPILED_TARGETS = ['clap', 'lv2', 'ladspa', 'source', 'vst3'];
 
   /* ------------------------------------------------------------- helpers */
 
@@ -861,7 +861,7 @@
     $('savePlugin').disabled = !buildable;
     $('savePlugin').title = buildable
       ? 'Compile and save only ' + compiledArtifactName(kit.target.id)
-      : 'The local helper compiles CLAP, LV2, LADSPA and Open Source kits only.';
+      : 'The local helper compiles CLAP, LV2, LADSPA, VST 3 and Open Source kits only.';
     $('kitFiles').replaceChildren();
     for (const file of kit.files) {
       const li = el('li', null, file.path);
@@ -902,6 +902,7 @@
   function compiledExtension(target) {
     if (target === 'clap' || target === 'source') return '.clap';
     if (target === 'lv2') return '.lv2';
+    if (target === 'vst3') return '.vst3';
     const platform = String(navigator.platform || navigator.userAgent || '');
     if (/Mac|iPhone|iPad/.test(platform)) return '.dylib';
     if (/Linux/.test(platform)) return '.so';
@@ -926,11 +927,11 @@
   }
 
   async function chooseSaveDestination(target, base) {
-    if (target === 'lv2' && typeof window.showDirectoryPicker === 'function') {
-      const handle = await window.showDirectoryPicker({ id: 'plugout-lv2', mode: 'readwrite' });
+    if ((target === 'lv2' || target === 'vst3') && typeof window.showDirectoryPicker === 'function') {
+      const handle = await window.showDirectoryPicker({ id: 'plugout-' + target, mode: 'readwrite' });
       return { kind: 'folder', handle: handle };
     }
-    if (target !== 'lv2' && typeof window.showSaveFilePicker === 'function') {
+    if (target !== 'lv2' && target !== 'vst3' && typeof window.showSaveFilePicker === 'function') {
       const ext = compiledExtension(target);
       const handle = await window.showSaveFilePicker({
         id: 'plugout-plugin',
@@ -947,7 +948,7 @@
     if (COMPILED_TARGETS.indexOf(state.kitTarget) === -1) {
       await showAlert({
         title: 'Cannot compile this target',
-        message: 'The local helper compiles CLAP, LV2, LADSPA and Open Source kits. This target needs its vendor SDK, so use Save Kit… for the sources.',
+        message: 'The local helper compiles CLAP, LV2, LADSPA, VST 3 and Open Source kits. This target needs its vendor SDK, so use Save Kit… for the sources.',
         icon: 'warn'
       });
       return;
@@ -999,9 +1000,13 @@
       if (!files.length) throw new Error('The helper returned no compiled files.');
 
       let saved;
-      if (target === 'lv2') {
+      const bundleExt = target === 'vst3' ? '.vst3' : target === 'lv2' ? '.lv2' : '';
+      if (bundleExt) {
+        const bundleName = base + bundleExt;
+        const innerPath = function (file) {
+          return target === 'vst3' ? 'Contents/x86_64-win/' + bundleName : file.path;
+        };
         if (destination.kind === 'folder') {
-          const bundleName = base + '.lv2';
           let existing = false;
           try {
             await destination.handle.getDirectoryHandle(bundleName);
@@ -1026,19 +1031,24 @@
           }
           const bundle = await destination.handle.getDirectoryHandle(bundleName, { create: true });
           for (const file of files) {
-            const handle = await bundle.getFileHandle(file.path, { create: true });
+            const parts = innerPath(file).split('/');
+            let folder = bundle;
+            for (let i = 0; i < parts.length - 1; i++) {
+              folder = await folder.getDirectoryHandle(parts[i], { create: true });
+            }
+            const handle = await folder.getFileHandle(parts[parts.length - 1], { create: true });
             await writeHandleFile(handle, file.bytes);
           }
           saved = bundleName;
-          log('Saved ' + bundleName + ' (LV2 bundle, ' + files.length + ' files).', 'ok');
+          log('Saved ' + bundleName + ' (' + (target === 'vst3' ? 'VST 3' : 'LV2') + ' bundle, ' + files.length + ' files).', 'ok');
         } else {
           const zipFiles = files.map(function (file) {
-            return { path: base + '.lv2/' + file.path, data: file.bytes };
+            return { path: bundleName + '/' + innerPath(file), data: file.bytes };
           });
           const zip = await Z.pack(zipFiles);
-          Z.download(zip, base + '.lv2.zip');
-          saved = base + '.lv2.zip';
-          log('Downloaded ' + saved + '. Unpack it to get ' + base + '.lv2/.', 'ok');
+          Z.download(zip, bundleName + '.zip');
+          saved = bundleName + '.zip';
+          log('Downloaded ' + saved + '. Unpack it to get ' + bundleName + '/.', 'ok');
         }
       } else {
         const ext = compiledExtension(target);
@@ -1216,7 +1226,7 @@
       '<p class="help-p"><b>1. Add a plug-in.</b> Drop a file or a whole bundle folder on the window. A .zip of a bundle works too. PlugOut reads the container, not the sound.</p>',
       '<p class="help-p"><b>2. Read the detection.</b> PlugOut names the format from exported entry points such as <span class="mono">VSTPluginMain</span>, <span class="mono">clap_entry</span> or <span class="mono">AUFactory</span>. If the detection is wrong, set the source format by hand.</p>',
       '<p class="help-p"><b>3. Choose the output.</b> Pick any format in the list, or Open Source (C++17) to decompile to a neutral core with CLAP, LV2, LADSPA and VST 3 adapters.</p>',
-      '<p class="help-p"><b>4. Convert.</b> PlugOut writes the sources, manifests, build file and analysis, then packs a .zip. Use Save Kit… to write that source .zip to disk. Use Save Plug-in… to compile a CLAP, LV2, LADSPA or Open Source target with the local helper and write only the plug-in.</p>',
+      '<p class="help-p"><b>4. Convert.</b> PlugOut writes the sources, manifests, build file and analysis, then packs a .zip. Use Save Kit… to write that source .zip to disk. Use Save Plug-in… to compile a CLAP, LV2, LADSPA, VST 3 or Open Source target with the local helper and write only the plug-in.</p>',
       '<p class="help-p">The compiled name comes from the uploaded file. <span class="mono">readelay.dll</span> becomes <span class="mono">readelay.lv2</span>. An LV2 plug-in is a folder: the save creates it with the compiled library, <span class="mono">manifest.ttl</span> and <span class="mono">plugin.ttl</span>. CLAP and LADSPA save as one file.</p>',
       '<p class="help-p"><b>Audio is not preserved.</b> The generated <span class="mono">Processor::process()</span> is a placeholder tone/gain block, not the original DSP. A null test against the original plug-in will fail until you replace that function. PlugOut recovers metadata, entry points and build structure, not machine code or sound.</p>',
       '<h3 class="help-h">What the kit gives you</h3>',
@@ -1230,7 +1240,7 @@
       '<p class="help-p">PlugOut does not translate machine code and cannot ship a vendor SDK. For closed formats it writes the scaffold and the port brief; you add the SDK and the real DSP. Its generated kits can pass structural and stability tests, but they do not pass an audio null test against the source. That limit is in the format list, the log and PORTING.md.</p>',
       '<h3 class="help-h">Test DAW</h3>',
       '<p class="help-p"><b>Test in DAW…</b> opens one window with an <b>Uploaded plug-in</b> / <b>Converted kit</b> switch. The uploaded plug-in loads in the local session host; the converted kit is compiled with the local C++ compiler and then loaded. Both run audio through one or two instances and report a crash, silence or bad samples.</p>',
-      '<p class="help-p">The desktop app starts the helper itself. In a browser, start it with <span class="mono">host/start.cmd</span> on Windows, or <span class="mono">node host/server.js</span>. The helper serves this page at <span class="mono">http://127.0.0.1:8124/</span>. It loads CLAP, LV2 and LADSPA only. Other formats need their own SDK and host.</p>',
+      '<p class="help-p">The desktop app starts the helper itself. In a browser, start it with <span class="mono">host/start.cmd</span> on Windows, or <span class="mono">node host/server.js</span>. The helper serves this page at <span class="mono">http://127.0.0.1:8124/</span>. It builds CLAP, LV2, LADSPA, VST 3 and Open Source kits, and loads CLAP, LV2, LADSPA and VST 3. Other formats need their own SDK and host.</p>',
       '<h3 class="help-h">Menu bar and disk line</h3>',
       '<p class="help-p">The menu bar follows System 7. <b>Apple</b> has About, Documentation, Format Reference and Desktop Shortcut. <b>File</b> opens files, saves the kit, closes the window and quits. <b>Edit</b> copies the summary and clears the log. <b>View</b> opens the analysis and documentation. <b>Special</b> converts, decompiles, opens Test DAW and resets the desk.</p>',
       '<p class="help-p">The line under the title shows the current file or kit size and the free space on the disk that holds the PlugOut folder. It says “PlugOut disk” when the helper reports it, or “browser storage” when the helper is not running. A browser cannot read the free space of the disk that holds the selected file.</p>',

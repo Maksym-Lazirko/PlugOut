@@ -29,8 +29,27 @@ const SOURCE_FORMATS = [
   { id: 'lv2', name: 'LV2', target: 'lv2' },
   { id: 'ladspa', name: 'LADSPA', target: 'ladspa' }
 ];
-const TARGETS = ['clap', 'lv2', 'ladspa', 'source'];
+const TARGETS = ['clap', 'lv2', 'ladspa', 'source', 'vst3'];
 const CC = process.platform === 'win32' ? 'g++' : 'c++';
+const VST3_ROOT = path.join(ROOT, 'host', 'vendor', 'vst3');
+const VST3_SOURCES = [
+  'base/source/baseiids.cpp', 'base/source/fbuffer.cpp', 'base/source/fdebug.cpp',
+  'base/source/fdynlib.cpp', 'base/source/fobject.cpp', 'base/source/fstreamer.cpp',
+  'base/source/fstring.cpp', 'base/source/timer.cpp', 'base/source/updatehandler.cpp',
+  'base/thread/source/fcondition.cpp', 'base/thread/source/flock.cpp',
+  'pluginterfaces/base/conststringtable.cpp', 'pluginterfaces/base/coreiids.cpp',
+  'pluginterfaces/base/funknown.cpp', 'pluginterfaces/base/ustring.cpp',
+  'public.sdk/source/common/commoniids.cpp', 'public.sdk/source/common/commonstringconvert.cpp',
+  'public.sdk/source/common/pluginview.cpp', 'public.sdk/source/common/systemclipboard_win32.cpp',
+  'public.sdk/source/common/threadchecker_win32.cpp', 'public.sdk/source/common/memorystream.cpp',
+  'public.sdk/source/main/pluginfactory.cpp', 'public.sdk/source/main/moduleinit.cpp',
+  'public.sdk/source/main/dllmain.cpp',
+  'public.sdk/source/vst/vstaudioeffect.cpp', 'public.sdk/source/vst/vstbus.cpp',
+  'public.sdk/source/vst/vstcomponent.cpp', 'public.sdk/source/vst/vstcomponentbase.cpp',
+  'public.sdk/source/vst/vstinitiids.cpp', 'public.sdk/source/vst/vstparameters.cpp',
+  'public.sdk/source/vst/vstsinglecomponenteffect.cpp',
+  'public.sdk/source/vst/utility/stringconvert.cpp'
+].map((file) => path.join(VST3_ROOT, file)).filter((file) => fs.existsSync(file));
 
 function loadGenerator() {
   const sandbox = {
@@ -124,12 +143,17 @@ function writeKitFiles(dir, files) {
   }
 }
 
-function compile(srcDir, adapter, out) {
+function compile(srcDir, adapter, out, vst3) {
   const args = ['-std=c++17', '-O2', '-I', srcDir, '-I', path.join(ROOT, 'host', 'vendor')];
   if (process.platform === 'win32') args.push('-shared', '-static-libgcc', '-static-libstdc++', '-Wl,--export-all-symbols');
   else args.push('-shared', '-fPIC');
+  if (vst3) args.push('-DRELEASE=1', '-I', VST3_ROOT);
   args.push('-o', out, path.join(srcDir, 'PlugOutCore.cpp'), path.join(srcDir, adapter));
-  execFileSync(CC, args, { timeout: 180000, stdio: 'pipe' });
+  if (vst3) {
+    args.push(...VST3_SOURCES);
+    if (process.platform === 'win32') args.push('-lole32');
+  }
+  execFileSync(CC, args, { timeout: vst3 ? 240000 : 180000, stdio: 'pipe' });
 }
 
 function buildReference(source, dir) {
@@ -178,10 +202,14 @@ function buildConverted(source, target, dir) {
     adapter = 'ladspa_adapter.cpp';
     out = path.join(dir, 'converted.dll');
     format = 'ladspa';
+  } else if (target === 'vst3') {
+    adapter = 'vst3_adapter.cpp';
+    out = path.join(dir, 'converted.vst3');
+    format = 'vst3';
   } else {
     throw new Error('No local builder for ' + target);
   }
-  compile(path.join(dir, 'src'), adapter, out);
+  compile(path.join(dir, 'src'), adapter, out, target === 'vst3');
   return { format, binary: out, ports: kit.ctx.params };
 }
 

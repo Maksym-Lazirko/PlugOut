@@ -290,6 +290,43 @@ void Processor::process(float *const *channels, int channelCount, int frameCount
       L.push('    CXX_VISIBILITY_PRESET hidden)');
     };
 
+    const VST3_SOURCES = [
+      'base/source/baseiids.cpp', 'base/source/fbuffer.cpp', 'base/source/fdebug.cpp',
+      'base/source/fdynlib.cpp', 'base/source/fobject.cpp', 'base/source/fstreamer.cpp',
+      'base/source/fstring.cpp', 'base/source/timer.cpp', 'base/source/updatehandler.cpp',
+      'base/thread/source/fcondition.cpp', 'base/thread/source/flock.cpp',
+      'pluginterfaces/base/conststringtable.cpp', 'pluginterfaces/base/coreiids.cpp',
+      'pluginterfaces/base/funknown.cpp', 'pluginterfaces/base/ustring.cpp',
+      'public.sdk/source/common/commoniids.cpp', 'public.sdk/source/common/commonstringconvert.cpp',
+      'public.sdk/source/common/pluginview.cpp', 'public.sdk/source/common/systemclipboard_win32.cpp',
+      'public.sdk/source/common/threadchecker_win32.cpp', 'public.sdk/source/common/memorystream.cpp',
+      'public.sdk/source/main/pluginfactory.cpp', 'public.sdk/source/main/moduleinit.cpp',
+      'public.sdk/source/main/dllmain.cpp',
+      'public.sdk/source/vst/vstaudioeffect.cpp', 'public.sdk/source/vst/vstbus.cpp',
+      'public.sdk/source/vst/vstcomponent.cpp', 'public.sdk/source/vst/vstcomponentbase.cpp',
+      'public.sdk/source/vst/vstinitiids.cpp', 'public.sdk/source/vst/vstparameters.cpp',
+      'public.sdk/source/vst/vstsinglecomponenteffect.cpp',
+      'public.sdk/source/vst/utility/stringconvert.cpp'
+    ];
+
+    const addVst3Sources = (target) => {
+      L.push('target_compile_definitions(' + target + ' PRIVATE RELEASE=1)');
+      L.push('target_sources(' + target + ' PRIVATE');
+      for (const source of VST3_SOURCES) L.push('    ${VST3_SDK_DIR}/' + source);
+      L.push(')');
+      L.push('if(WIN32)');
+      L.push('    target_link_libraries(' + target + ' PRIVATE ole32)');
+      L.push('endif()');
+    };
+
+    const vst3Suffix = (target) => {
+      L.push('if(WIN32)');
+      L.push('    set_target_properties(' + target + ' PROPERTIES SUFFIX ".vst3")');
+      L.push('elseif(APPLE)');
+      L.push('    set_target_properties(' + target + ' PROPERTIES SUFFIX "")');
+      L.push('endif()');
+    };
+
     if (targetId === 'clap') {
       L.push('set(CLAP_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/clap/include" CACHE PATH "CLAP headers")');
       L.push('# No headers yet? Run: git clone https://github.com/free-audio/clap third_party/clap');
@@ -346,17 +383,21 @@ void Processor::process(float *const *channels, int channelCount, int frameCount
       L.push('install(FILES Resources/Info.plist DESTINATION "' + ctx.ident + '.component/Contents/Resources")');
     } else if (targetId === 'vst3') {
       L.push('set(VST3_SDK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/vst3sdk" CACHE PATH "VST 3 SDK root")');
-      L.push('if(NOT EXISTS "${VST3_SDK_DIR}")');
+      L.push('if(NOT EXISTS "${VST3_SDK_DIR}/pluginterfaces/vst/ivstcomponent.h")');
       L.push('    message(FATAL_ERROR "Set VST3_SDK_DIR to the VST 3 SDK. See PORTING.md.")');
       L.push('endif()');
       L.push('');
-      add('src/PlugOutCore.cpp src/vst3_factory.cpp', '');
+      add('src/PlugOutCore.cpp src/vst3_adapter.cpp', '');
+      vst3Suffix(p);
       L.push('target_include_directories(' + p + ' PRIVATE ${VST3_SDK_DIR})');
-      L.push('# Link the SDK base sources and the pluginfactory entry point:');
-      L.push('target_sources(' + p + ' PRIVATE');
-      L.push('    ${VST3_SDK_DIR}/public.sdk/source/common/commonstringconvert.cpp)');
-      L.push('# See the SDK cmake examples for the full source list of your SDK version.');
-      L.push('install(TARGETS ' + p + ' LIBRARY DESTINATION lib/vst3/' + ctx.ident + '.vst3/Contents/' + ctx.ident + ')');
+      addVst3Sources(p);
+      L.push('if(WIN32)');
+      L.push('    install(TARGETS ' + p + ' LIBRARY DESTINATION "lib/vst3/' + ctx.ident + '.vst3/Contents/x86_64-win")');
+      L.push('elseif(APPLE)');
+      L.push('    install(TARGETS ' + p + ' LIBRARY DESTINATION "lib/vst3/' + ctx.ident + '.vst3/Contents/MacOS")');
+      L.push('else()');
+      L.push('    install(TARGETS ' + p + ' LIBRARY DESTINATION "lib/vst3/' + ctx.ident + '.vst3/Contents/x86_64-linux")');
+      L.push('endif()');
     } else if (targetId === 'vst24') {
       add('src/PlugOutCore.cpp src/vst2_adapter.cpp', '');
       L.push('target_include_directories(' + p + ' PRIVATE third_party/vst2)');
@@ -408,8 +449,10 @@ void Processor::process(float *const *channels, int channelCount, int frameCount
       L.push('set_target_properties(' + ctx.ident + 'Ladspa PROPERTIES PREFIX "" OUTPUT_NAME "' + ctx.slug + '_ladspa")');
       L.push('');
       L.push('if(PLUGOUT_BUILD_VST3)');
-      L.push('    add_library(' + ctx.ident + 'Vst3 MODULE src/PlugOutCore.cpp src/vst3_factory.cpp)');
+      L.push('    add_library(' + ctx.ident + 'Vst3 MODULE src/PlugOutCore.cpp src/vst3_adapter.cpp)');
       L.push('    target_include_directories(' + ctx.ident + 'Vst3 PRIVATE src ${VST3_SDK_DIR})');
+      vst3Suffix(ctx.ident + 'Vst3');
+      addVst3Sources(ctx.ident + 'Vst3');
       L.push('endif()');
     }
     L.push('');
@@ -424,7 +467,7 @@ void Processor::process(float *const *channels, int channelCount, int frameCount
     ladspa: 'Self-contained apart from ladspa.h (LGPL). The public header is a single file.',
     dssi: 'A port brief. Build the LADSPA target first: DSSI passes the same handle to a LADSPA descriptor and adds MIDI run_synth.',
     au: 'Builds with the macOS system frameworks only. No extra SDK and no licence form.',
-    vst3: 'Needs the VST 3 SDK and a licence choice (GPLv3 or the Steinberg licence). Set VST3_SDK_DIR and finish the SDK link list.',
+    vst3: 'Builds with the MIT-licensed VST 3 SDK. The kit expects it in third_party/vst3sdk, or set VST3_SDK_DIR. The local helper carries its own copy.',
     vst24: 'Needs a licensed VST 2.4 SDK copy of aeffectx.h. Steinberg retired it; use CLAP or LV2 if you have no licence.',
     aax: 'Needs an Avid developer account, the AAX SDK and an Avid code-signing identity.',
     dx: 'Needs the retired DirectX media SDK headers and a registered CLSID. Windows only.',
@@ -573,7 +616,7 @@ plug-in standards.
 - \`src/clap_adapter.cpp\` — exports \`clap_entry\`.
 - \`src/lv2_adapter.cpp\` + \`manifest.ttl\` + \`plugin.ttl\` — LV2 bundle.
 - \`src/ladspa_adapter.cpp\` — exports \`ladspa_descriptor\`.
-- \`src/vst3_factory.cpp\` — optional VST 3 factory, off by default.
+- \`src/vst3_adapter.cpp\` — optional VST 3 factory, off by default.
 
 Clone the open headers next to the sources:
 

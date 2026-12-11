@@ -1,5 +1,5 @@
 // PlugOut Session Host — a small native "test DAW" engine.
-// Loads one CLAP, LV2 or LADSPA plug-in, runs an audio session, and prints one
+// Loads one CLAP, LV2, LADSPA or VST 3 plug-in, runs an audio session, and prints one
 // JSON result line. It is a separate process so a plug-in crash cannot take
 // down the PlugOut backend or the browser.
 
@@ -16,6 +16,14 @@
 #include <clap/clap.h>
 #include <ladspa.h>
 #include <lv2/core/lv2.h>
+
+#define INIT_CLASS_IID
+#include "pluginterfaces/base/ipluginbase.h"
+#include "pluginterfaces/vst/ivstcomponent.h"
+#include "pluginterfaces/vst/ivstaudioprocessor.h"
+#include "pluginterfaces/vst/vsttypes.h"
+#include "pluginterfaces/vst/vstspeaker.h"
+#undef INIT_CLASS_IID
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -420,6 +428,224 @@ bool runClap(const Options &opts, Result &result) {
     return true;
 }
 
+/* -------------------------------------------------------------------- VST 3 */
+
+bool runVst3(const Options &opts, Result &result) {
+    using namespace Steinberg;
+    using namespace Steinberg::Vst;
+
+    LibHandle lib = openLibrary(opts.plugin);
+    if (!lib) {
+        result.error = "Cannot load the library: " + libraryError();
+        return false;
+    }
+
+    auto initDll = reinterpret_cast<bool (*)()>(librarySymbol(lib, "InitDll"));
+    auto exitDll = reinterpret_cast<bool (*)()>(librarySymbol(lib, "ExitDll"));
+    if (initDll && !initDll()) {
+        closeLibrary(lib);
+        result.error = "InitDll() returned false.";
+        return false;
+    }
+
+    IPluginFactory *factory = nullptr;
+    IComponent *component = nullptr;
+    IAudioProcessor *processor = nullptr;
+    bool initialized = false;
+    bool active = false;
+    bool processing = false;
+
+    auto fail = [&](const std::string &message) {
+        if (processor != nullptr) {
+            if (processing) processor->setProcessing(false);
+            processor->release();
+            processor = nullptr;
+        }
+        if (component != nullptr) {
+            if (active) component->setActive(false);
+            if (initialized) component->terminate();
+            component->release();
+            component = nullptr;
+        }
+        if (factory != nullptr) {
+            factory->release();
+            factory = nullptr;
+        }
+        if (exitDll) exitDll();
+        closeLibrary(lib);
+        result.error = message;
+        return false;
+    };
+
+    auto getFactory = reinterpret_cast<IPluginFactory *(*)()>(librarySymbol(lib, "GetPluginFactory"));
+    if (!getFactory) return fail("The binary has no GetPluginFactory symbol.");
+
+    factory = getFactory();
+    if (!factory) return fail("GetPluginFactory() returned null.");
+
+    PClassInfo info{};
+    bool found = false;
+    const int32 classes = factory->countClasses();
+    for (int32 i = 0; i < classes; ++i) {
+        PClassInfo candidate{};
+        if (factory->getClassInfo(i, &candidate) != kResultOk) continue;
+        if (std::strcmp(candidate.category, kVstAudioEffectClass) == 0) {
+            info = candidate;
+            found = true;
+            break;
+        }
+    }
+    if (!found) return fail("The VST 3 factory has no audio effect class.");
+    result.pluginName = info.name;
+
+    if (factory->createInstance(info.cid, IComponent::iid, reinterpret_cast<void **>(&component)) != kResultOk ||
+        component == nullptr) {
+        return fail("createInstance() returned no component.");
+    }
+    factory->release();
+    factory = nullptr;
+
+    if (component->initialize(nullptr) != kResultOk) return fail("IComponent::initialize() failed.");
+    initialized = true;
+
+    if (component->queryInterface(IAudioProcessor::iid, reinterpret_cast<void **>(&processor)) != kResultOk ||
+        processor == nullptr) {
+        return fail("The component does not implement IAudioProcessor.");
+    }
+    if (processor->canProcessSampleSize(kSample32) == kResultFalse) {
+        return fail("The host runs 32-bit audio. This plug-in does not accept 32-bit samples.");
+    }
+
+    const int32 inputBuses = component->getBusCount(kAudio, kInput);
+    const int32 outputBuses = component->getBusCount(kAudio, kOutput);
+    if (outputBuses == 0) return fail("The plug-in reports no audio output bus.");
+    if (inputBuses > 1 || outputBuses > 1) {
+        return fail("The host tests one audio bus per direction. This plug-in reports " +
+                    std::to_string(inputBuses) + " in / " + std::to_string(outputBuses) + " out.");
+    }
+
+    BusInfo outputInfo{};
+    if (component->getBusInfo(kAudio, kOutput, 0, outputInfo) != kResultOk) {
+        return fail("getBusInfo() failed for the output bus.");
+    }
+    if (outputInfo.channelCount < 1 || outputInfo.channelCount > 2) {
+        return fail("The host tests mono or stereo outputs. This output has " +
+                    std::to_string(outputInfo.channelCount) + " channels.");
+    }
+
+    int32 inputChannels = 0;
+    if (inputBuses > 0) {
+        BusInfo inputInfo{};
+        if (component->getBusInfo(kAudio, kInput, 0, inputInfo) != kResultOk) {
+            return fail("getBusInfo() failed for the input bus.");
+        }
+        if (inputInfo.channelCount > 2) {
+            return fail("The host tests mono or stereo inputs. This input has " +
+                        std::to_string(inputInfo.channelCount) + " channels.");
+        }
+        inputChannels = inputInfo.channelCount;
+    }
+
+    SpeakerArrangement inputArrangement[1] = {inputChannels == 1 ? SpeakerArr::kMono : SpeakerArr::kStereo};
+    SpeakerArrangement outputArrangement[1] = {outputInfo.channelCount == 1 ? SpeakerArr::kMono : SpeakerArr::kStereo};
+    if (processor->setBusArrangements(inputBuses > 0 ? inputArrangement : nullptr, inputBuses > 0 ? 1 : 0,
+                                      outputArrangement, 1) != kResultOk) {
+        result.notes.push_back("The plug-in refused the stereo bus layout; the test used its default layout.");
+    }
+
+    ProcessSetup setup{};
+    setup.processMode = kRealtime;
+    setup.symbolicSampleSize = kSample32;
+    setup.maxSamplesPerBlock = opts.block;
+    setup.sampleRate = static_cast<double>(opts.rate);
+    if (processor->setupProcessing(setup) != kResultOk) return fail("setupProcessing() failed.");
+    if (component->setActive(true) != kResultOk) return fail("setActive(true) failed.");
+    active = true;
+    const tresult processingState = processor->setProcessing(true);
+    if (processingState != kResultOk && processingState != kNotImplemented) {
+        return fail("setProcessing(true) failed.");
+    }
+    processing = true;
+
+    const int32 outputChannels = outputInfo.channelCount;
+    const size_t block = static_cast<size_t>(opts.block);
+    std::vector<float> inputStorage(static_cast<size_t>(inputChannels) * block, 0.0f);
+    std::vector<float> outputStorage(static_cast<size_t>(outputChannels) * block, 0.0f);
+    std::vector<float *> inputPointers(static_cast<size_t>(inputChannels), nullptr);
+    std::vector<float *> outputPointers(static_cast<size_t>(outputChannels), nullptr);
+    for (int32 ch = 0; ch < inputChannels; ++ch) inputPointers[ch] = inputStorage.data() + ch * block;
+    for (int32 ch = 0; ch < outputChannels; ++ch) outputPointers[ch] = outputStorage.data() + ch * block;
+
+    std::vector<float> left(block, 0.0f);
+    std::vector<float> right(block, 0.0f);
+
+    AudioBusBuffers inputBus{};
+    inputBus.numChannels = inputChannels;
+    inputBus.channelBuffers32 = inputChannels > 0 ? inputPointers.data() : nullptr;
+    AudioBusBuffers outputBus{};
+    outputBus.numChannels = outputChannels;
+    outputBus.channelBuffers32 = outputPointers.data();
+
+    const int64_t totalBlocks = static_cast<int64_t>(opts.seconds * opts.rate / opts.block);
+    result.envelope.assign(48, 0.0f);
+    const auto started = std::chrono::steady_clock::now();
+    int64_t frame = 0;
+
+    for (int64_t b = 0; b < totalBlocks; ++b) {
+        fillInput(left.data(), right.data(), static_cast<uint32_t>(opts.block), frame, opts.rate);
+        for (int32 ch = 0; ch < inputChannels; ++ch) {
+            const float *source = ch == 0 ? left.data() : right.data();
+            std::copy(source, source + block, inputPointers[ch]);
+        }
+        std::fill(outputStorage.begin(), outputStorage.end(), 0.0f);
+
+        ProcessData data{};
+        data.processMode = kRealtime;
+        data.symbolicSampleSize = kSample32;
+        data.numSamples = opts.block;
+        data.numInputs = inputChannels > 0 ? 1 : 0;
+        data.inputs = inputChannels > 0 ? &inputBus : nullptr;
+        data.numOutputs = 1;
+        data.outputs = &outputBus;
+
+        processor->process(data);
+
+        writeRender(outputPointers[0], outputChannels > 1 ? outputPointers[1] : outputPointers[0],
+                    static_cast<uint32_t>(opts.block));
+        for (int32 ch = 0; ch < outputChannels; ++ch) {
+            scanSamples(outputPointers[ch], static_cast<uint32_t>(opts.block), result.metrics);
+        }
+        addEnvelope(outputPointers[0], outputChannels > 1 ? outputPointers[1] : outputPointers[0],
+                    static_cast<uint32_t>(opts.block), frame, totalBlocks * opts.block, result.envelope);
+        frame += opts.block;
+        result.blocks++;
+
+        if (result.metrics.nan > 0 || result.metrics.inf > 0) break;
+    }
+
+    const auto ended = std::chrono::steady_clock::now();
+    result.ms = std::chrono::duration<double, std::milli>(ended - started).count();
+    result.notes.push_back("VST 3 audio effect: " + std::to_string(inputChannels) + " in / " +
+                           std::to_string(outputChannels) + " out.");
+    result.notes.push_back("Latency: " + std::to_string(processor->getLatencySamples()) + " samples.");
+
+    processor->setProcessing(false);
+    processing = false;
+    component->setActive(false);
+    active = false;
+    component->terminate();
+    initialized = false;
+    processor->release();
+    processor = nullptr;
+    component->release();
+    component = nullptr;
+    if (exitDll) exitDll();
+    closeLibrary(lib);
+
+    result.ok = true;
+    return true;
+}
+
 /* -------------------------------------------------------------------- LV2 */
 
 struct Lv2PortSpec {
@@ -760,7 +986,7 @@ Options parseArgs(int argc, char **argv) {
 int main(int argc, char **argv) {
     Options opts = parseArgs(argc, argv);
     if (opts.plugin.empty() || opts.format.empty()) {
-        std::printf("{\"ok\":false,\"error\":\"Use --plugin <path> --format clap|lv2|ladspa.\"}\n");
+        std::printf("{\"ok\":false,\"error\":\"Use --plugin <path> --format clap|lv2|ladspa|vst3.\"}\n");
         return 2;
     }
     if (opts.rate < 8000 || opts.rate > 384000) opts.rate = 48000;
@@ -787,8 +1013,9 @@ int main(int argc, char **argv) {
         if (opts.format == "clap") ok = runClap(opts, one);
         else if (opts.format == "lv2") ok = runLv2(opts, one);
         else if (opts.format == "ladspa") ok = runLadspa(opts, one);
+        else if (opts.format == "vst3") ok = runVst3(opts, one);
         else {
-            one.error = "The test host loads CLAP, LV2 and LADSPA. " + opts.format +
+            one.error = "The test host loads CLAP, LV2, LADSPA and VST 3. " + opts.format +
                         " needs its own SDK and host.";
             ok = false;
         }
